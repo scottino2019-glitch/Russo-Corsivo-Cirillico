@@ -1,0 +1,6 @@
+{
+  "name": "Russian Cyrillic Handwriting Editor",
+  "description": "Editor per scrivere a mano e con tastiera virtuale in cirillico russo (corsivo e stampatello), con esportazione in testo e PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
