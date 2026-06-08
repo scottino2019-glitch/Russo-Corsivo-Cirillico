@@ -278,8 +278,8 @@ export default function App() {
       {/* Offscreen PDF Export Slate Container */}
       <div 
         id="temp-pdf-render" 
-        className="fixed left-0 top-0 opacity-0 pointer-events-none w-[794px] min-h-[1123px] bg-white text-slate-900 p-12 flex flex-col justify-between border border-slate-200"
-        style={{ fontFamily: "'Montserrat', sans-serif", zIndex: -100 }}
+        className="fixed pointer-events-none w-[794px] min-h-[1123px] bg-white text-slate-900 p-12 flex flex-col justify-between border border-slate-200"
+        style={{ left: '-10000px', top: '0', fontFamily: "'Montserrat', sans-serif", zIndex: -9999 }}
       >
         <div>
           {/* A4 Header Block */}
