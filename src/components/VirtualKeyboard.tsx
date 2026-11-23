@@ -15,7 +15,7 @@ interface VirtualKeyboardProps {
   onEnter: () => void;
   onSpace: () => void;
   onClear: () => void;
-  isCursiveMode: boolean; // Tells us whether the main editor is in cursive mode
+  isCursiveMode: boolean;
 }
 
 export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
@@ -36,7 +36,6 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
     const value = isUpper ? key.upper : key.lower;
     onKeyPress(value);
     
-    // Automatically turn off temporary Shift key
     if (isShiftActive) {
       setIsShiftActive(false);
     }
@@ -55,19 +54,19 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
       <button
         key={index}
         onClick={() => handleKeyClick(key)}
-        className="flex-1 min-w-[28px] h-11 md:h-14 bg-white hover:bg-[#faf8f5] border border-[#e5e0d5] shadow-xs rounded-lg flex flex-col items-center justify-between py-1 px-0.5 transition-all text-[#3d3d3d] active:scale-95 duration-100 relative group cursor-pointer"
+        className={`flex-1 min-w-[30px] h-14 md:h-16 bg-[#faf8f5] hover:bg-[#fde68a] border border-[#1e293b] border-b-[3px] border-b-[#0f172a] hover:border-[#b45309] shadow-xs rounded-lg flex flex-col items-center justify-center gap-0.5 py-1 px-1 transition-colors text-[#111111] active:scale-95 duration-100 cursor-pointer ${
+          isCursiveMode ? 'ring-0' : ''
+        }`}
         id={`key-cyrillic-${key.lower}`}
       >
-        {/* Main printed display */}
-        <span className="text-sm md:text-md font-semibold font-sans">
+        <span className="text-base md:text-lg font-extrabold font-sans leading-none text-[#111111]">
           {letterToDisplay}
         </span>
 
-        {/* Cursive italic reference preview */}
         {showCursivePreview && (
           <span 
             lang="ru"
-            className="text-[10px] md:text-xs text-[#5a5a40] font-semibold italic opacity-95 font-cursive-scholastic"
+            className="text-sm md:text-base text-[#1d4ed8] font-bold italic leading-none font-cursive-scholastic"
           >
             {cursivePreview}
           </span>
@@ -77,47 +76,49 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   };
 
   return (
-    <div className="w-full bg-[#f5f2ed] border border-[#ebdcc3] rounded-2xl p-3 md:p-4 select-none shadow-xs">
+    <div className="w-full bg-[#475569] border-[3px] border-[#1e293b] rounded-xl p-3.5 md:p-4 select-none shadow-lg">
       {/* Keyboard Controls Panel */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          {/* Layout Quick Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setCurrentLayout(currentLayout === 'letters' ? 'symbols' : 'letters')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-              currentLayout === 'symbols' ? 'bg-[#5a5a40] text-white border border-[#484833]' : 'bg-white hover:bg-[#faf8f5] text-[#3d3d3d] border border-[#e5e0d5]'
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0 border border-[#0f172a] ${
+              currentLayout === 'symbols' 
+                ? 'bg-[#0f766e] text-[#f1f5f9] hover:bg-[#b45309]' 
+                : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
           >
-            <Hash className="w-3.5 h-3.5" />
+            <Hash className="w-4 h-4" />
             <span>{currentLayout === 'letters' ? 'Numeri e Simboli' : 'Lettere ABC'}</span>
           </button>
 
-          {/* Cursive Sub-labels Toggle */}
           <button
             onClick={() => setShowCursivePreview(!showCursivePreview)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-              showCursivePreview ? 'bg-[#5a5a40]/10 text-[#5a5a40] border border-[#5a5a40]/30' : 'bg-white hover:bg-[#faf8f5] text-[#3d3d3d] border border-[#e5e0d5]'
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0 border border-[#0f172a] ${
+              showCursivePreview 
+                ? 'bg-[#1e3a8a] text-[#f1f5f9] hover:bg-[#0f766e]' 
+                : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
           >
-            <Languages className="w-3.5 h-3.5" />
+            <Languages className="w-4 h-4" />
             <span>{showCursivePreview ? 'Nascondi Corsivo' : 'Mostra Corsivo'}</span>
           </button>
         </div>
 
         {/* Indicators */}
-        <div className="flex items-center gap-2 text-xs text-[#6e685c] font-mono bg-white px-2.5 py-1 rounded-md border border-[#e5e0d5]">
-          <span className={`${isCapsLock ? 'text-[#b45309] font-bold' : 'opacity-40'}`}>CAPS</span>
-          <span className="opacity-25">|</span>
-          <span className={`${isShiftActive ? 'text-[#2d5a84] font-bold' : 'opacity-40'}`}>SHIFT</span>
-          <span className="opacity-25">|</span>
-          <span className="text-[#5a5a40] font-medium">ЙЦУКЕН</span>
+        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#111111] font-mono bg-[#ebe8e1] px-3 py-1.5 rounded-lg border border-[#0f172a]">
+          <span className={isCapsLock ? 'text-[#b45309] font-extrabold' : 'text-slate-600 font-semibold'}>CAPS</span>
+          <span className="text-slate-400">|</span>
+          <span className={isShiftActive ? 'text-[#1d4ed8] font-extrabold' : 'text-slate-600 font-semibold'}>SHIFT</span>
+          <span className="text-slate-400">|</span>
+          <span className="text-[#111111] font-extrabold">ЙЦУКЕН</span>
         </div>
       </div>
 
       {/* Keyboard Key Grid */}
-      <div className="flex flex-col gap-1.5 md:gap-2">
-        {/* Row 0: Numbers or Alternate Symbols */}
-        <div className="flex w-full gap-1 md:gap-1.5">
+      <div className="flex flex-col gap-2">
+        {/* Row 0 */}
+        <div className="flex w-full gap-1.5">
           {currentLayout === 'letters' ? (
             CyrillicNumbers.map((k, i) => renderKey(k, i))
           ) : (
@@ -125,8 +126,8 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           )}
         </div>
 
-        {/* Row 1: QWERTY level (ЙЦУКЕН) */}
-        <div className="flex w-full gap-1 md:gap-1.5">
+        {/* Row 1 */}
+        <div className="flex w-full gap-1.5">
           {currentLayout === 'letters' ? (
             CyrillicRow1.map((k, i) => renderKey(k, i))
           ) : (
@@ -135,7 +136,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 <button
                   key={i}
                   onClick={() => onKeyPress(sym)}
-                  className="flex-1 h-11 md:h-14 bg-white hover:bg-[#faf8f5] border border-[#e5e0d5] shadow-xs rounded-lg flex items-center justify-center font-sans text-sm md:text-md font-semibold text-[#3d3d3d] cursor-pointer active:scale-95 duration-100"
+                  className="flex-1 h-14 md:h-16 bg-[#faf8f5] hover:bg-[#fde68a] border border-[#1e293b] border-b-[3px] border-b-[#0f172a] hover:border-[#b45309] shadow-xs rounded-lg flex items-center justify-center font-sans text-base md:text-lg font-extrabold text-[#111111] cursor-pointer active:scale-95 duration-100"
                 >
                   {sym}
                 </button>
@@ -144,8 +145,8 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           )}
         </div>
 
-        {/* Row 2: ASDFGH level (ФЫВАПР) */}
-        <div className="flex w-full gap-1 md:gap-1.5 pl-[2%]">
+        {/* Row 2 */}
+        <div className="flex w-full gap-1.5 pl-[2%]">
           {currentLayout === 'letters' ? (
             CyrillicRow2.map((k, i) => renderKey(k, i))
           ) : (
@@ -154,7 +155,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 <button
                   key={i}
                   onClick={() => onKeyPress(sym)}
-                  className="flex-1 h-11 md:h-14 bg-white hover:bg-[#faf8f5] border border-[#e5e0d5] shadow-xs rounded-lg flex items-center justify-center font-sans text-sm md:text-md font-semibold text-[#3d3d3d] cursor-pointer active:scale-95 duration-100"
+                  className="flex-1 h-14 md:h-16 bg-[#faf8f5] hover:bg-[#fde68a] border border-[#1e293b] border-b-[3px] border-b-[#0f172a] hover:border-[#b45309] shadow-xs rounded-lg flex items-center justify-center font-sans text-base md:text-lg font-extrabold text-[#111111] cursor-pointer active:scale-95 duration-100"
                 >
                   {sym}
                 </button>
@@ -163,20 +164,19 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
           )}
         </div>
 
-        {/* Row 3: ZXCVBN level (ЯЧСМИТ) with Shift / Backspace integrated */}
-        <div className="flex w-full gap-1 md:gap-1.5">
-          {/* Shift Key left */}
+        {/* Row 3 */}
+        <div className="flex w-full gap-1.5">
           <button
             onClick={() => setIsShiftActive(!isShiftActive)}
-            className={`flex-[1.5] h-11 md:h-14 rounded-lg flex items-center justify-center gap-1 transition-colors relative cursor-pointer active:scale-95 duration-100 ${
+            className={`flex-[1.5] h-14 md:h-16 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95 duration-100 ${
               isShiftActive 
-                ? 'bg-[#2d5a84] hover:bg-[#1e4366] text-white border border-[#1e4366]' 
-                : 'bg-[#e9e4db] hover:bg-[#ded7ca] text-[#3d3d3d] border border-[#ebdcc3] shadow-xs'
+                ? 'bg-[#1d4ed8] hover:bg-[#0f766e] text-[#f1f5f9] border border-[#0f172a]' 
+                : 'bg-[#cbd5e1] hover:bg-[#fde68a] text-[#111111] border border-[#1e293b] border-b-[3px] border-b-[#0f172a] shadow-xs'
             }`}
             title="Shift"
           >
             <ArrowBigUp className="w-5 h-5" />
-            <span className="hidden md:inline text-xs font-bold font-sans">Shift</span>
+            <span className="hidden md:inline text-sm font-bold font-sans">Shift</span>
           </button>
 
           {currentLayout === 'letters' ? (
@@ -187,7 +187,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 <button
                   key={i}
                   onClick={() => onKeyPress(sym)}
-                  className="flex-1 h-11 md:h-14 bg-white hover:bg-[#faf8f5] border border-[#e5e0d5] shadow-xs rounded-lg flex items-center justify-center font-sans text-sm md:text-md font-semibold text-[#3d3d3d] cursor-pointer active:scale-95 duration-100"
+                  className="flex-1 h-14 md:h-16 bg-[#faf8f5] hover:bg-[#fde68a] border border-[#1e293b] border-b-[3px] border-b-[#0f172a] hover:border-[#b45309] shadow-xs rounded-lg flex items-center justify-center font-sans text-base md:text-lg font-extrabold text-[#111111] cursor-pointer active:scale-95 duration-100"
                 >
                   {sym}
                 </button>
@@ -195,67 +195,59 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
             </>
           )}
 
-          {/* Backspace Key right */}
           <button
             onClick={onBackspace}
-            className="flex-[1.5] h-11 md:h-14 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 hover:text-rose-800 shadow-xs rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer active:scale-95 duration-100"
+            className="flex-[1.5] h-14 md:h-16 bg-rose-200 hover:bg-rose-700 hover:text-[#f1f5f9] border border-rose-800 border-b-[3px] border-b-rose-950 text-rose-950 shadow-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95 duration-100"
             title="Cancella"
           >
             <Delete className="w-5 h-5" />
-            <span className="hidden md:inline text-xs font-bold font-sans">Canc</span>
+            <span className="hidden md:inline text-sm font-bold font-sans">Canc</span>
           </button>
         </div>
 
-        {/* Row 4: Space, Enter, Caps Lock, Clear */}
+        {/* Row 4 */}
         <div className="flex w-full gap-1.5 md:gap-2">
-          {/* Caps Lock */}
           <button
             onClick={() => setIsCapsLock(!isCapsLock)}
-            className={`flex-[1.2] h-11 md:h-14 rounded-lg border flex flex-col items-center justify-center text-xs font-bold cursor-pointer transition-colors active:scale-95 duration-100 ${
+            className={`flex-[1.3] h-14 md:h-16 rounded-lg border flex flex-col items-center justify-center text-xs md:text-sm font-bold cursor-pointer transition-colors active:scale-95 duration-100 ${
               isCapsLock 
-                ? 'bg-[#b45309] hover:bg-[#9a4004] text-white border border-[#9a4004]' 
-                : 'bg-[#e9e4db] hover:bg-[#ded7ca] text-[#3d3d3d] border border-[#ebdcc3] shadow-xs'
+                ? 'bg-[#b45309] hover:bg-[#92400e] text-[#f1f5f9] border-[#0f172a]' 
+                : 'bg-[#cbd5e1] hover:bg-[#fde68a] text-[#111111] border-[#1e293b] border-b-[3px] border-b-[#0f172a] shadow-xs'
             }`}
           >
-            <span className="leading-none text-[10px] md:text-xs font-sans">Bloc</span>
-            <span className="leading-none text-[10px] md:text-xs font-sans">Maiusc</span>
+            <span className="leading-tight font-sans">Bloc Maiusc</span>
           </button>
 
-          {/* Quick Clear */}
           <button
             onClick={onClear}
-            className="flex-[1] h-11 md:h-14 bg-[#e9e4db] hover:bg-[#ded7ca] border border-[#ebdcc3] text-[#3d3d3d] shadow-xs rounded-lg flex flex-col items-center justify-center transition-colors cursor-pointer active:scale-95 duration-100"
+            className="flex-[1.1] h-14 md:h-16 bg-[#cbd5e1] hover:bg-rose-700 hover:text-[#f1f5f9] border border-[#1e293b] border-b-[3px] border-b-[#0f172a] text-[#111111] shadow-xs rounded-lg flex items-center justify-center transition-colors cursor-pointer active:scale-95 duration-100"
             title="Svuota tutto"
           >
-            <span className="text-[10px] md:text-xs font-bold font-sans">Svuota</span>
-            <span className="text-[9px] md:text-[10px] opacity-75 font-sans">Tutto</span>
+            <span className="text-xs md:text-sm font-bold font-sans">Svuota</span>
           </button>
 
-          {/* Space bar */}
           <button
             onClick={onSpace}
-            className="flex-[4] h-11 md:h-14 bg-white hover:bg-[#faf8f5] border border-[#e5e0d5] shadow-xs rounded-lg flex items-center justify-center text-[#6e685c] cursor-pointer active:scale-95 duration-100"
+            className="flex-[4] h-14 md:h-16 bg-[#faf8f5] hover:bg-[#fde68a] border border-[#1e293b] border-b-[3px] border-b-[#0f172a] hover:border-[#b45309] shadow-xs rounded-lg flex items-center justify-center text-[#111111] cursor-pointer active:scale-95 duration-100"
             title="Spazio"
           >
-            <Space className="w-5 h-5" />
+            <Space className="w-6 h-6" />
           </button>
 
-          {/* Enter key */}
           <button
             onClick={onEnter}
-            className="flex-[1.5] h-11 md:h-14 bg-[#5a5a40] hover:bg-[#484833] text-white border border-[#484833] shadow-xs rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer active:scale-95 duration-100"
+            className="flex-[1.5] h-14 md:h-16 bg-[#0f766e] hover:bg-[#b45309] text-[#f1f5f9] border border-[#0f172a] shadow-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95 duration-100"
             title="Invio"
           >
             <CornerDownLeft className="w-4 h-4" />
-            <span className="text-xs font-bold font-sans">Invio</span>
+            <span className="text-sm font-bold font-sans">Invio</span>
           </button>
         </div>
       </div>
 
       {/* Educational helper tip */}
-      <div className="mt-3 text-[10px] text-[#6e685c] text-center flex items-center justify-center gap-1">
-        <span className="inline-block w-2 h-2 rounded-full bg-[#5a5a40]"></span>
-        <span className="font-sans">Ogni tasto mostra sopra il carattere in <strong>Stampatello</strong> e sotto in <strong>Corsivo</strong></span>
+      <div className="mt-3 text-xs sm:text-sm text-[#e2e8f0] font-medium text-center font-sans">
+        Ogni tasto mostra sopra il carattere in <strong className="text-[#fde68a] font-extrabold">Stampatello</strong> e sotto in <strong className="text-sky-300 font-extrabold">Corsivo</strong>
       </div>
     </div>
   );

@@ -6,7 +6,6 @@ import {
   Download, 
   Eraser, 
   PenTool, 
-  Maximize2,
   Grid,
   AlignLeft,
   SquareDot,
@@ -24,9 +23,10 @@ interface Stroke {
 interface HandwritingCanvasProps {
   paperPattern: PaperPattern;
   setPaperPattern: (pattern: PaperPattern) => void;
-  // Expose container ref or element so we can grab the canvas from parent
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
 }
+
+const PAPER_BG = '#faf8f5';
 
 export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
   paperPattern,
@@ -35,48 +35,39 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
-  const [brushColor, setBrushColor] = useState<string>('#2d5a84'); // Prussian blue ink
-  const [brushWidth, setBrushWidth] = useState<number>(3);
+  const [brushColor, setBrushColor] = useState<string>('#111111');
+  const [brushWidth, setBrushWidth] = useState<number>(4);
   const [isEraser, setIsEraser] = useState<boolean>(false);
   
-  // Undo/Redo historical stacks
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [redoStack, setRedoStack] = useState<Stroke[]>([]);
-  
-  // Track current stroke locally
   const currentStrokePoints = useRef<{ x: number; y: number }[]>([]);
 
-  // Brush color options - gorgeous Natural Tones inks
   const colorOptions = [
-    { value: '#3d3d3d', label: 'Carbone scuro' },
-    { value: '#2d5a84', label: 'Inchiostro Blu' },
-    { value: '#b45309', label: 'Ruggine Correzione' },
-    { value: '#5a5a40', label: 'Esercizio Slava' },
-    { value: '#78716c', label: 'Matita HB' },
+    { value: '#111111', label: 'Inchiostro Nero' },
+    { value: '#1e3a8a', label: 'Inchiostro Blu Prussia' },
+    { value: '#b91c1c', label: 'Rosso Correzione' },
+    { value: '#047857', label: 'Verde Smeraldo' },
+    { value: '#4b5563', label: 'Matita Grafite' },
   ];
 
-  // Pen sizes
   const penSizes = [
     { size: 2, label: 'Sottile' },
     { size: 4, label: 'Medio' },
     { size: 7, label: 'Spesso' },
-    { size: 12, label: 'Tratto Forte' },
+    { size: 12, label: 'Largo' },
   ];
 
-  // Manage Canvas Resize and Retina support
   useEffect(() => {
     const handleResize = () => {
       const canvas = canvasRef.current;
       const container = containerRef.current;
       if (!canvas || !container) return;
 
-      // Save previous canvas content coordinates relative to size ratio if needed,
-      // but drawing vectors are saved in absolute pixels, so we can just resize the canvas physical size
       const rect = container.getBoundingClientRect();
       const width = rect.width;
       const height = rect.height || 500;
 
-      // Set canvas backing buffer size matching High DPI screen
       const dpr = window.devicePixelRatio || 1;
       canvas.width = width * dpr;
       canvas.height = height * dpr;
@@ -93,8 +84,6 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
 
     handleResize();
     window.addEventListener('resize', handleResize);
-    
-    // Quick delay to ensure container computed styled is set
     const timer = setTimeout(handleResize, 100);
 
     return () => {
@@ -103,24 +92,21 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
     };
   }, [strokes, paperPattern]);
 
-  // Redraw the entire canvas: backing pattern + all vector strokes
   const redrawAll = (ctx: CanvasRenderingContext2D) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const width = canvas.width / (window.devicePixelRatio || 1);
     const height = canvas.height / (window.devicePixelRatio || 1);
 
-    // 1. Clear bounding rect
-    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = PAPER_BG;
+    ctx.fillRect(0, 0, width, height);
 
-    // 2. Draw active guidelines pattern (Propisi notebook grid etc.)
     drawPaperGuidelines(ctx, width, height);
 
-    // 3. Draw saved lines
     strokes.forEach((stroke) => {
       if (stroke.points.length < 1) return;
       ctx.beginPath();
-      ctx.strokeStyle = stroke.isEraser ? '#ffffff' : stroke.color;
+      ctx.strokeStyle = stroke.isEraser ? PAPER_BG : stroke.color;
       ctx.lineWidth = stroke.width;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -133,17 +119,15 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
     });
   };
 
-  // Canvas Grid & Notebook lines drawer directly into the backing context
   const drawPaperGuidelines = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
     if (paperPattern === 'blank') return;
 
     ctx.save();
     
     if (paperPattern === 'lined') {
-      // Clean horizontal lines in warm colors
-      ctx.strokeStyle = '#e5e0d5';
+      ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1;
-      const spacing = 32; // 2rem
+      const spacing = 40;
       for (let y = spacing; y < height; y += spacing) {
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -151,10 +135,9 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
         ctx.stroke();
       }
     } else if (paperPattern === 'grid') {
-      // Cozy warm square grid
-      ctx.strokeStyle = '#f0eae1';
+      ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1;
-      const spacing = 28;
+      const spacing = 32;
       for (let x = spacing; x < width; x += spacing) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -168,42 +151,32 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
         ctx.stroke();
       }
     } else if (paperPattern === 'slanted') {
-      // Ultimate Russian Cursive Propisi Practice!
-      // Includes both horizontal writing guidelines and 75-degree slanted slots in Natural Tones.
-      const rowHeight = 32;
-      const slantAngle = 75; // standard Russian italic slope
-      const slantSpacing = 48;
+      const rowHeight = 40;
+      const slantAngle = 75;
+      const slantSpacing = 52;
 
-      ctx.strokeStyle = '#e5e0d5';
-      ctx.lineWidth = 1;
-
-      // 1. Draw horizontal rows
       for (let y = rowHeight; y < height; y += rowHeight) {
         ctx.beginPath();
-        // Base line
-        ctx.strokeStyle = '#e5e0d5';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
         ctx.moveTo(0, y);
         ctx.lineTo(width, y);
         ctx.stroke();
 
-        // Helper dotted helper top line for letter heights (half-way)
         ctx.beginPath();
-        ctx.strokeStyle = '#ebdcc3';
-        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.setLineDash([3, 3]);
         ctx.moveTo(0, y - rowHeight / 2);
         ctx.lineTo(width, y - rowHeight / 2);
         ctx.stroke();
-        ctx.setLineDash([]); // reset Dashing
+        ctx.setLineDash([]);
       }
 
-      // 2. Draw slanted guide lines
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(90, 90, 64, 0.15)'; // very subtle sage/olive slope helper
+      ctx.strokeStyle = 'rgba(29, 78, 216, 0.28)';
       ctx.lineWidth = 1;
       const radians = (slantAngle * Math.PI) / 180;
       const slopeFactor = Math.tan(radians);
 
-      // We draw diagonal guide lines across x intervals
       for (let xOffset = -height / slopeFactor; xOffset < width; xOffset += slantSpacing) {
         ctx.beginPath();
         ctx.moveTo(xOffset, 0);
@@ -215,14 +188,12 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
     ctx.restore();
   };
 
-  // Helpers to fetch relative pointer positions
   const getCoordinates = (e: React.MouseEvent | React.TouchEvent): { x: number; y: number } | null => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
 
     const rect = canvas.getBoundingClientRect();
     
-    // Check if Touch Event
     if ('touches' in e) {
       if (e.touches.length === 0) return null;
       const touch = e.touches[0];
@@ -238,7 +209,6 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
     }
   };
 
-  // Drawing event handlers
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     e.preventDefault();
     const coords = getCoordinates(e);
@@ -252,7 +222,7 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.beginPath();
-        ctx.strokeStyle = isEraser ? '#ffffff' : brushColor;
+        ctx.strokeStyle = isEraser ? PAPER_BG : brushColor;
         ctx.lineWidth = brushWidth;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -292,13 +262,11 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
       };
 
       setStrokes([...strokes, newStroke]);
-      // Clear redo stack on key strokes
       setRedoStack([]);
     }
     currentStrokePoints.current = [];
   };
 
-  // Action Bar Tools
   const handleUndo = () => {
     if (strokes.length === 0) return;
     const last = strokes[strokes.length - 1];
@@ -321,10 +289,6 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
   const downloadCanvasImage = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
-    // We want to download the current drawing.
-    // Let's draw guidelines in the download as well if users want!
-    // Export standard image
     const dataUrl = canvas.toDataURL('image/png');
     const link = document.createElement('a');
     link.download = `scrittura-cirillico-russa-${new Date().toISOString().split('T')[0]}.png`;
@@ -333,89 +297,89 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col bg-white border border-[#ebdcc3] rounded-2xl shadow-xs overflow-hidden h-[540px]">
+    <div className="w-full flex flex-col bg-[#334155] border-[3px] border-[#1e293b] rounded-xl shadow-lg overflow-hidden h-[560px]">
       
-      {/* Canvas Controls Header */}
-      <div className="bg-[#f5f2ed] border-b border-[#ebdcc3] p-3 flex flex-wrap items-center justify-between gap-3 select-none">
+      {/* Dark Charcoal Canvas Controls Header */}
+      <div className="bg-[#334155] border-b-2 border-[#1e293b] p-3 flex flex-wrap items-center justify-between gap-2.5 select-none">
         
-        {/* Brush vs Eraser and Thickness */}
-        <div className="flex items-center gap-1 bg-[#e9e4db]/80 p-1 rounded-xl">
+        {/* Brush vs Eraser */}
+        <div className="flex items-center gap-1 bg-[#1e293b] p-1 rounded-lg border border-[#0f172a]">
           <button
             onClick={() => setIsEraser(false)}
-            className={`p-1.5 md:px-3 md:py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+            className={`px-3 py-2 rounded-md text-sm font-bold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
               !isEraser 
-                ? 'bg-white text-[#5a5a40] shadow-xs' 
-                : 'text-[#6e685c] hover:text-[#3d3d3d]'
+                ? 'bg-[#0f766e] text-[#f1f5f9] shadow-xs' 
+                : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
             title="Penna per Scrivere"
           >
-            <PenTool className="w-4 h-4 text-[#5a5a40]" />
-            <span className="hidden md:inline">Penna</span>
+            <PenTool className="w-4 h-4" />
+            <span>Penna</span>
           </button>
           <button
             onClick={() => setIsEraser(true)}
-            className={`p-1.5 md:px-3 md:py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+            className={`px-3 py-2 rounded-md text-sm font-bold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
               isEraser 
-                ? 'bg-white text-rose-700 shadow-xs' 
-                : 'text-[#6e685c] hover:text-[#3d3d3d]'
+                ? 'bg-rose-700 text-[#f1f5f9] shadow-xs' 
+                : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
             title="Gomma per Cancellare"
           >
-            <Eraser className="w-4 h-4 text-rose-600" />
-            <span className="hidden md:inline">Gomma</span>
+            <Eraser className="w-4 h-4" />
+            <span>Gomma</span>
           </button>
         </div>
 
         {/* Paper Background patterns */}
-        <div className="flex items-center gap-1 bg-[#e9e4db]/80 p-1 rounded-xl">
+        <div className="flex items-center gap-1 bg-[#1e293b] p-1 rounded-lg border border-[#0f172a]">
           <button
             onClick={() => setPaperPattern('slanted')}
-            className={`p-1.5 md:px-2.5 md:py-1 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all ${
-              paperPattern === 'slanted' ? 'bg-white text-[#5a5a40] shadow-xs' : 'text-[#6e685c]'
+            className={`px-2.5 py-2 rounded-md text-sm font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+              paperPattern === 'slanted' ? 'bg-[#1d4ed8] text-[#f1f5f9]' : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
             title="Righe Diagonali Corsivo (Propisi)"
           >
-            <SlashSquare className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Guide Corsivo</span>
+            <SlashSquare className="w-4 h-4" />
+            <span className="hidden xl:inline">Guide</span>
           </button>
           <button
             onClick={() => setPaperPattern('lined')}
-            className={`p-1.5 md:px-2.5 md:py-1 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all ${
-              paperPattern === 'lined' ? 'bg-white text-[#5a5a40] shadow-xs' : 'text-[#6e685c]'
+            className={`px-2.5 py-2 rounded-md text-sm font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+              paperPattern === 'lined' ? 'bg-[#1d4ed8] text-[#f1f5f9]' : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
             title="Foglio con Righe"
           >
-            <AlignLeft className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Righe</span>
+            <AlignLeft className="w-4 h-4" />
+            <span className="hidden xl:inline">Righe</span>
           </button>
           <button
             onClick={() => setPaperPattern('grid')}
-            className={`p-1.5 md:px-2.5 md:py-1 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all ${
-              paperPattern === 'grid' ? 'bg-white text-[#5a5a40] shadow-xs' : 'text-[#6e685c]'
+            className={`px-2.5 py-2 rounded-md text-sm font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+              paperPattern === 'grid' ? 'bg-[#1d4ed8] text-[#f1f5f9]' : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
             title="Foglio a Quadretti"
           >
-            <Grid className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Quadretti</span>
+            <Grid className="w-4 h-4" />
+            <span className="hidden xl:inline">Quadretti</span>
           </button>
           <button
             onClick={() => setPaperPattern('blank')}
-            className={`p-1.5 md:px-2.5 md:py-1 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all ${
-              paperPattern === 'blank' ? 'bg-white text-[#5a5a40] shadow-xs' : 'text-[#6e685c]'
+            className={`px-2.5 py-2 rounded-md text-sm font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+              paperPattern === 'blank' ? 'bg-[#1d4ed8] text-[#f1f5f9]' : 'bg-[#ebe8e1] text-[#111111] hover:bg-[#fde68a]'
             }`}
             title="Foglio Bianco"
           >
-            <SquareDot className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Bianco</span>
+            <SquareDot className="w-4 h-4" />
+            <span className="hidden xl:inline">Bianco</span>
           </button>
         </div>
 
         {/* Undo/Redo/Reset Actions */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={handleUndo}
             disabled={strokes.length === 0}
-            className="p-1.5 hover:bg-white/60 rounded-lg text-[#6e685c] hover:text-[#3d3d3d] disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
+            className="p-2 bg-[#ebe8e1] hover:bg-[#fde68a] border border-[#0f172a] rounded-lg text-[#111111] disabled:opacity-40 transition-colors cursor-pointer"
             title="Annulla ultimo tratto"
           >
             <Undo2 className="w-4 h-4" />
@@ -423,7 +387,7 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
           <button
             onClick={handleRedo}
             disabled={redoStack.length === 0}
-            className="p-1.5 hover:bg-white/60 rounded-lg text-[#6e685c] hover:text-[#3d3d3d] disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
+            className="p-2 bg-[#ebe8e1] hover:bg-[#fde68a] border border-[#0f172a] rounded-lg text-[#111111] disabled:opacity-40 transition-colors cursor-pointer"
             title="Ripristina tratto annullato"
           >
             <RotateCcw className="w-4 h-4" />
@@ -431,15 +395,14 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
           <button
             onClick={handleClear}
             disabled={strokes.length === 0}
-            className="p-1.5 hover:bg-rose-50 text-rose-600 hover:text-rose-700 rounded-lg disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
+            className="p-2 bg-[#ebe8e1] hover:bg-rose-700 hover:text-[#f1f5f9] border border-[#0f172a] text-rose-700 disabled:opacity-40 rounded-lg transition-colors cursor-pointer"
             title="Pulisci lavagna"
           >
             <Trash2 className="w-4 h-4" />
           </button>
-          <div className="h-4 w-[1px] bg-[#ebdcc3] mx-1"></div>
           <button
             onClick={downloadCanvasImage}
-            className="p-1.5 bg-[#e9e4db]/80 hover:bg-[#ebdcc3]/70 rounded-lg text-[#3d3d3d] transition-colors cursor-pointer"
+            className="p-2 bg-[#0f766e] hover:bg-[#b45309] text-[#f1f5f9] border border-[#0f172a] rounded-lg transition-colors cursor-pointer"
             title="Scarica disegno come Immagine PNG"
           >
             <Download className="w-4 h-4" />
@@ -447,36 +410,35 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
         </div>
       </div>
 
-      {/* Sub controls: brush width and color picking */}
+      {/* Distinct Slate Sub-bar */}
       {!isEraser && (
-        <div className="bg-[#fdfcf8] border-b border-[#e5e0d5] px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-[#3d3d3d] select-none">
-          {/* Colors */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-semibold text-[11px] text-[#8c867a] mr-1 uppercase tracking-tight">Inchiostro:</span>
+        <div className="bg-[#475569] border-b-2 border-[#1e293b] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm text-[#e2e8f0] select-none">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="font-bold text-xs text-[#f1f5f9] mr-1 uppercase tracking-wide">Inchiostro:</span>
             {colorOptions.map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setBrushColor(opt.value)}
-                className={`w-5 h-5 rounded-full border border-slate-350 transition-all flex items-center justify-center cursor-pointer ${
-                  brushColor === opt.value ? 'scale-120 ring-2 ring-[#5a5a40] ring-offset-1' : 'hover:scale-110'
+                className={`w-6 h-6 rounded-full border-2 border-[#faf8f5] shadow-xs transition-transform flex items-center justify-center cursor-pointer ${
+                  brushColor === opt.value ? 'scale-115 ring-2 ring-[#fde68a] ring-offset-2 ring-offset-[#475569]' : 'hover:scale-110'
                 }`}
                 style={{ backgroundColor: opt.value }}
                 title={opt.label}
+                aria-label={opt.label}
               />
             ))}
           </div>
 
-          {/* Width */}
           <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-[11px] text-[#8c867a] mr-1 uppercase tracking-tight font-sans">Spessore:</span>
+            <span className="font-bold text-xs text-[#f1f5f9] mr-1 uppercase tracking-wide">Tratto:</span>
             {penSizes.map((p) => (
               <button
                 key={p.size}
                 onClick={() => setBrushWidth(p.size)}
-                className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all border cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors border cursor-pointer whitespace-nowrap shrink-0 ${
                   brushWidth === p.size 
-                    ? 'bg-[#5a5a40] text-white border-[#5a5a40]' 
-                    : 'bg-white hover:bg-[#faf8f5] text-[#6e685c] border-[#e5e0d5]'
+                    ? 'bg-[#0f766e] text-[#f1f5f9] border-[#0f172a]' 
+                    : 'bg-[#ebe8e1] hover:bg-[#fde68a] text-[#111111] border-[#0f172a]'
                 }`}
               >
                 {p.label}
@@ -486,10 +448,10 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
         </div>
       )}
 
-      {/* Canvas workspace - styled according to paper pattern */}
+      {/* Natural White Paper Canvas */}
       <div 
         ref={containerRef} 
-        className="flex-1 w-full bg-slate-50 relative overflow-hidden"
+        className="flex-1 w-full bg-[#faf8f5] relative overflow-hidden"
         style={{ touchAction: 'none' }}
       >
         <canvas
@@ -502,24 +464,24 @@ export const HandwritingCanvas: React.FC<HandwritingCanvasProps> = ({
           onTouchMove={draw}
           onTouchEnd={stopDrawing}
           className="absolute inset-0 block cursor-crosshair"
-          style={{ background: '#ffffff' }}
+          style={{ background: PAPER_BG }}
         />
         
         {strokes.length === 0 && (
-          <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 pointer-events-none text-center select-none opacity-40">
-            <p className="font-cursive-marck text-3xl text-[#5a5a40]/90 leading-snug">
+          <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 pointer-events-none text-center select-none">
+            <p className="font-cursive-marck text-4xl text-slate-800/75 leading-snug">
               Scrivi a mano libera qui...
             </p>
-            <p className="text-xs text-[#6e685c] font-sans mt-2 font-medium">
-              Usa la penna, la tavoletta grafica o il mouse per fare pratica col corsivo russo (Прописи)
+            <p className="text-sm text-slate-700 font-sans mt-2 font-semibold">
+              Usa il mouse, il dito o la penna grafica sulle guide inclinate a 75°
             </p>
           </div>
         )}
       </div>
 
-      {/* Footer statistics info */}
-      <div className="bg-[#f5f2ed] px-3 py-1.5 text-[10px] text-[#8c867a] font-mono flex items-center justify-between border-t border-[#ebdcc3] select-none">
-        <span>STRUMENTO: {isEraser ? 'GOMMA' : `PENNA (${brushColor})`}</span>
+      {/* Dark Charcoal Footer */}
+      <div className="bg-[#334155] px-4 py-2 text-xs sm:text-sm text-[#e2e8f0] font-mono font-bold flex items-center justify-between border-t-2 border-[#1e293b] select-none tabular-nums">
+        <span>STRUMENTO: {isEraser ? 'GOMMA' : 'PENNA'}</span>
         <span>TRATTI: {strokes.length}</span>
       </div>
     </div>
