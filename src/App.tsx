@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   TextEditor, 
@@ -272,21 +272,48 @@ export default function App() {
 
           <div className="mb-8">
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">1. Testo Digitato (Stampatello o Corsivo)</h3>
-            <div 
-              lang="ru"
-              className={`p-8 border border-slate-300 rounded-xl leading-relaxed whitespace-pre-wrap ${
-                paperPattern === 'lined' ? 'pdf-paper-lined' : 
-                paperPattern === 'grid' ? 'pdf-paper-grid' : 
-                paperPattern === 'slanted' ? 'pdf-paper-slanted' : 'bg-white'
-              } ${activeFont !== 'sans' ? 'italic' : ''}`}
-              style={{
+            {(() => {
+              const gridCell = Math.max(15, Math.round((fontSize * 1.85) / 2));
+              const rowHeight = gridCell * 2;
+              const padTop = Math.max(8, Math.round(0.5 * rowHeight - 0.24 * fontSize));
+              const pdfPaperStyle: CSSProperties = {
                 fontFamily: activeFont === 'sans' ? 'Manrope' : 'Marck Script',
                 fontSize: `${fontSize}px`,
+                lineHeight: `${rowHeight}px`,
+                paddingTop: `${padTop}px`,
+                paddingBottom: '24px',
+                paddingLeft: '24px',
+                paddingRight: '24px',
                 color: '#111111',
-              }}
-            >
-              {text || "Nessun testo digitato."}
-            </div>
+                backgroundColor: '#ffffff',
+                backgroundPosition: paperPattern === 'grid' ? '24px -1px' : '0 0',
+                ...(paperPattern === 'lined'
+                  ? {
+                      backgroundSize: `100% ${rowHeight}px`,
+                      backgroundImage: `linear-gradient(to bottom, transparent ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight}px)`,
+                    }
+                  : paperPattern === 'grid'
+                  ? {
+                      backgroundSize: `${gridCell}px ${gridCell}px`,
+                      backgroundImage: `linear-gradient(to right, rgba(100, 116, 139, 0.20) 1px, transparent 1px), linear-gradient(to bottom, rgba(100, 116, 139, 0.24) 1px, transparent 1px)`,
+                    }
+                  : paperPattern === 'slanted'
+                  ? {
+                      backgroundSize: `100% ${rowHeight}px, 100% 100%`,
+                      backgroundImage: `linear-gradient(to bottom, transparent ${gridCell - 1}px, rgba(100, 116, 139, 0.14) ${gridCell - 1}px, rgba(100, 116, 139, 0.14) ${gridCell}px, transparent ${gridCell}px, transparent ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight}px), repeating-linear-gradient(105deg, transparent 0px, transparent 43px, rgba(29, 78, 216, 0.14) 43px, rgba(29, 78, 216, 0.14) 44px)`,
+                    }
+                  : {}),
+              };
+              return (
+                <div
+                  lang="ru"
+                  className={`border border-slate-300 rounded-xl whitespace-pre-wrap ${activeFont !== 'sans' ? 'italic' : ''}`}
+                  style={pdfPaperStyle}
+                >
+                  {text || "Nessun testo digitato."}
+                </div>
+              );
+            })()}
           </div>
 
           <div id="pdf-handwriting-section" className="hidden">

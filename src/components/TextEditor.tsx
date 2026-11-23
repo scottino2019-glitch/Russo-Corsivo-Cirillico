@@ -274,25 +274,61 @@ export const TextEditor = forwardRef<TextEditorRef, TextEditorProps>(({
   const getFontFamilyClass = () => {
     switch (activeFont) {
       case 'cursive-scholastic':
-        return 'font-cursive-scholastic italic tracking-[0.03em] leading-relaxed text-[#111111]';
+        return 'font-cursive-scholastic italic tracking-[0.03em] text-[#111111]';
       case 'sans':
       default:
-        return 'font-sans tracking-normal text-[#111111] leading-relaxed';
+        return 'font-sans tracking-normal text-[#111111]';
     }
   };
 
-  const getPaperClass = () => {
-    switch (paperPattern) {
-      case 'lined':
-        return 'paper-lined';
-      case 'grid':
-        return 'paper-grid';
-      case 'slanted':
-        return 'paper-slanted';
-      case 'blank':
-      default:
-        return 'paper-blank';
+  // Synchronize lineHeight, top padding, and paper guide lines dynamically to fontSize
+  // so every line's baseline sits cleanly on the ruling lines and inside grid rows.
+  const gridCell = Math.max(15, Math.round((fontSize * 1.85) / 2));
+  const rowHeight = gridCell * 2;
+  const padTop = Math.max(8, Math.round(0.5 * rowHeight - 0.24 * fontSize));
+
+  const getPaperStyle = (): React.CSSProperties => {
+    const base: React.CSSProperties = {
+      fontSize: `${fontSize}px`,
+      lineHeight: `${rowHeight}px`,
+      paddingTop: `${padTop}px`,
+      backgroundColor: '#faf8f5',
+      backgroundAttachment: 'local',
+      backgroundPosition: '0 0',
+    };
+
+    if (paperPattern === 'lined') {
+      return {
+        ...base,
+        backgroundSize: `100% ${rowHeight}px`,
+        backgroundImage: `linear-gradient(to bottom, transparent ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight}px)`,
+      };
     }
+
+    if (paperPattern === 'grid') {
+      return {
+        ...base,
+        backgroundSize: `${gridCell}px ${gridCell}px`,
+        backgroundImage: `
+          linear-gradient(to right, rgba(100, 116, 139, 0.20) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(100, 116, 139, 0.24) 1px, transparent 1px)
+        `,
+        backgroundPosition: `24px -1px`,
+      };
+    }
+
+    if (paperPattern === 'slanted') {
+      return {
+        ...base,
+        backgroundSize: `100% ${rowHeight}px, 100% 100%`,
+        backgroundImage: `
+          linear-gradient(to bottom, transparent ${gridCell - 1}px, rgba(100, 116, 139, 0.14) ${gridCell - 1}px, rgba(100, 116, 139, 0.14) ${gridCell}px, transparent ${gridCell}px, transparent ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight - 1}px, rgba(100, 116, 139, 0.34) ${rowHeight}px),
+          repeating-linear-gradient(105deg, transparent 0px, transparent 43px, rgba(29, 78, 216, 0.14) 43px, rgba(29, 78, 216, 0.14) 44px)
+        `,
+      };
+    }
+
+    return base;
   };
 
   return (
@@ -439,7 +475,7 @@ export const TextEditor = forwardRef<TextEditorRef, TextEditorProps>(({
         )}
       </div>
 
-      {/* Natural White Paper Sheet with Black Ink */}
+      {/* Natural White Paper Sheet with Black Ink & Synchronized Ruling */}
       <div className="flex-1 w-full relative bg-[#faf8f5]">
         <textarea
           ref={textareaRef}
@@ -447,8 +483,8 @@ export const TextEditor = forwardRef<TextEditorRef, TextEditorProps>(({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           lang="ru"
-          className={`w-full h-full p-6 pb-20 focus:outline-hidden overflow-y-auto resize-none transition-colors placeholder:text-slate-500 scroll-smooth ${getFontFamilyClass()} ${getPaperClass()}`}
-          style={{ fontSize: `${fontSize}px` }}
+          className={`w-full h-full px-6 pb-16 focus:outline-hidden overflow-y-auto resize-none transition-colors placeholder:text-slate-500 scroll-smooth ${getFontFamilyClass()}`}
+          style={getPaperStyle()}
           placeholder="Digita qui con la tastiera virtuale cirillica sottostante, oppure usa la tastiera fisica..."
         />
         
